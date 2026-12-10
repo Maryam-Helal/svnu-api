@@ -1,0 +1,146 @@
+PREFIX ex:   <http://example.org/qena-uni/>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?staffId ?nameAr ?nameEn ?title ?specialization ?email ?profileUrl
+WHERE {
+  ?staff a ex:StaffMember ;
+         ex:staffId ?staffId ;
+         ex:nameAr ?nameAr ;
+         ex:faculty "كلية التربية بقنا"@ar ;
+         ex:department "قسم مناهج وطرق التدريس"@ar .
+  OPTIONAL { ?staff ex:nameEn ?nameEn . }
+  OPTIONAL { ?staff ex:academicTitle ?title . }
+  OPTIONAL { ?staff ex:specialization ?specialization . }
+  OPTIONAL { ?staff ex:email ?email . }
+  OPTIONAL { ?staff ex:profileUrl ?profileUrl . }
+}
+ORDER BY ?nameAr
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?nameAr ?title ?faculty ?department ?specialization ?email
+WHERE {
+  ?staff a ex:StaffMember ;
+         ex:nameAr ?nameAr ;
+         ex:faculty ?faculty ;
+         ex:department ?department ;
+         ex:specialization ?specialization .
+  OPTIONAL { ?staff ex:academicTitle ?title . }
+  OPTIONAL { ?staff ex:email ?email . }
+  
+  FILTER(CONTAINS(STR(?specialization), "التربية") || CONTAINS(STR(?specialization), "مناهج"))
+}
+ORDER BY ?faculty ?nameAr
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?academicTitle (COUNT(?staff) AS ?totalCount)
+WHERE {
+  ?staff a ex:StaffMember ;
+         ex:academicTitle ?academicTitle .
+}
+GROUP BY ?academicTitle
+ORDER BY DESC(?totalCount)
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?faculty (COUNT(?staff) AS ?staffCount)
+WHERE {
+  ?staff a ex:StaffMember ;
+         ex:faculty ?faculty .
+}
+GROUP BY ?faculty
+ORDER BY DESC(?staffCount)
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?faculty 
+       (COUNT(?cov) AS ?departmentsCount) 
+       (SUM(?members) AS ?totalCoveredMembers)
+WHERE {
+  ?cov a ex:DepartmentCoverage ;
+       ex:faculty ?faculty ;
+       ex:membersCount ?members .
+}
+GROUP BY ?faculty
+ORDER BY DESC(?totalCoveredMembers)
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?faculty ?actualStaff ?coveredMembers ((?actualStaff - ?coveredMembers) AS ?difference)
+WHERE {
+  {
+    SELECT ?faculty (COUNT(?staff) AS ?actualStaff)
+    WHERE {
+      ?staff a ex:StaffMember ;
+             ex:faculty ?faculty .
+    }
+    GROUP BY ?faculty
+  }
+  OPTIONAL {
+    SELECT ?faculty (SUM(?members) AS ?coveredMembers)
+    WHERE {
+      ?cov a ex:DepartmentCoverage ;
+           ex:faculty ?faculty ;
+           ex:membersCount ?members .
+    }
+    GROUP BY ?faculty
+  }
+}
+ORDER BY ?faculty
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?faculty ?department ?members ?status
+WHERE {
+  ?cov a ex:DepartmentCoverage ;
+       ex:faculty ?faculty ;
+       ex:department ?department ;
+       ex:membersCount ?members ;
+       ex:status ?status .
+  FILTER(?members = 0 || ?status != "answered")
+}
+ORDER BY ?faculty ?department
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+SELECT ?staffId ?nameAr ?faculty ?department
+WHERE {
+  ?staff a ex:StaffMember ;
+         ex:staffId ?staffId ;
+         ex:nameAr ?nameAr ;
+         ex:faculty ?faculty ;
+         ex:department ?department .
+  FILTER(!EXISTS { ?staff ex:email ?email } || !EXISTS { ?staff ex:specialization ?spec })
+}
+ORDER BY ?faculty ?department
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+CONSTRUCT {
+  ?staff a ex:Professor ;
+         ex:nameAr ?nameAr ;
+         ex:faculty ?faculty ;
+         ex:department ?department ;
+         ex:email ?email .
+}
+WHERE {
+  ?staff a ex:StaffMember ;
+         ex:nameAr ?nameAr ;
+         ex:faculty "كلية الاثار بقنا"@ar ;
+         ex:department ?department ;
+         ex:academicTitle "أستاذ"@ar .
+  OPTIONAL { ?staff ex:email ?email . }
+}
+
+PREFIX ex: <http://example.org/qena-uni/>
+
+ASK WHERE {
+  ?staff a ex:StaffMember ;
+         ex:faculty "كلية التربية بقنا"@ar ;
+         ex:academicTitle "أستاذ"@ar .
+}
